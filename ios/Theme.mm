@@ -236,8 +236,11 @@ UIButton *IDFilledButton(NSString *title, NSString *symbol) {
 UILabel *IDLabel(NSString *text, UIFontTextStyle style, UIFontWeight weight) {
     UILabel *l = [UILabel new];
     l.text = text;
-    CGFloat size = [UIFontDescriptor preferredFontDescriptorWithTextStyle:style].pointSize;
+    // Ukuran dasar tanpa skala; UIFontMetrics yang menskalakan. Kalau tidak, teks besar (Aksesibilitas) diskalakan dua kali.
+    UITraitCollection *base = [UITraitCollection traitCollectionWithPreferredContentSizeCategory:UIContentSizeCategoryLarge];
+    CGFloat size = [UIFontDescriptor preferredFontDescriptorWithTextStyle:style compatibleWithTraitCollection:base].pointSize;
     l.font = [[UIFontMetrics metricsForTextStyle:style] scaledFontForFont:[UIFont systemFontOfSize:size weight:weight]];
+    l.adjustsFontForContentSizeCategory = YES;
     l.numberOfLines = 0;
     l.translatesAutoresizingMaskIntoConstraints = NO;
     return l;
