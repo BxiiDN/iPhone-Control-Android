@@ -4,6 +4,13 @@ Kontrol Android dari iPhone atau iPad, seolah punya device kedua. Tidak ada apli
 
 **[Unduh IPA di halaman Releases](https://github.com/BxiiDN/iPhone-Control-Android/releases/latest)** (iOS 14 atau lebih baru)
 
+<p>
+  <img src="docs/img/launcher.jpg" width="200" alt="Launcher dengan warna dari Android">
+  <img src="docs/img/gelap.jpg" width="200" alt="Tema Hutan, mode gelap">
+  <img src="docs/img/tema.jpg" width="200" alt="Pemilih tema">
+  <img src="docs/img/aplikasi.jpg" width="200" alt="Setelan Android dibuka di iPhone">
+</p>
+
 ## Yang bisa dilakukan
 
 - **Launcher**: semua aplikasi Android tampil sebagai ikon di iPhone, dengan pencarian, dock, dan status baterai.
