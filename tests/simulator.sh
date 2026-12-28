@@ -1,7 +1,7 @@
 #!/bin/bash
 # Jalankan app di simulator terhadap fake_adbd.py dan ambil tangkapan layar. usage: simulator.sh <iDeDroid.app> <outdir>
 set -x
-cd "$(dirname "$0")/.."; app=$1; out=$2; id=com.bxiidn.idedroid; mkdir -p "$out"
+cd "$(dirname "$0")/.."; app=$1; out=$2; id=com.bxiidn.idedroid; mkdir -p "$out"; out=$(cd "$out" && pwd)
 python3 tests/fake_adbd.py 15555 tests/fixtures "$out/adbd.log" & fake=$!
 trap 'kill $fake' EXIT
 udid=$(xcrun simctl list devices available -j | python3 -c "
@@ -18,8 +18,10 @@ shot() { # nama detik argumen...
   sleep "$t"; xcrun simctl io "$udid" screenshot "$out/$name.png"
   xcrun simctl spawn "$udid" launchctl list | grep -q $id || echo "MATI: $name" >> "$out/gagal.txt"
 }
+xcrun simctl launch "$udid" $id || {
+  xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "idedroid"' | tail -80 > "$out/springboard.txt"
+  codesign -dvvv "$app"; file "$app/iDeDroid"; plutil -p "$app/Info.plist"; exit 1; }
 shot welcome 6
-xcrun simctl spawn "$udid" launchctl list | grep $id
 dev='<array><dict><key>name</key><string>Pixel</string><key>hosts</key><array><string>127.0.0.1</string></array><key>port</key><integer>15555</integer></dict></array>'
 D=(-devices "$dev")
 shot launcher 9 "${D[@]}"
