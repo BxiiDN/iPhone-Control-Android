@@ -32,6 +32,7 @@ public:
     ScrcpySession(std::shared_ptr<AdbConnection> c, ScrcpyConfig cfg, ScrcpyCallbacks cb);
     ~ScrcpySession();
     void start(const std::string &serverJar);  // melempar Error bila gagal
+    void cancel() { stopping_ = true; }  // tidak memblokir: hentikan start() yang masih menunggu, lalu panggil stop()
     void stop();                               // jangan dipanggil dari dalam callback
 
     // Aman dipanggil dari thread mana pun, tidak memblokir.

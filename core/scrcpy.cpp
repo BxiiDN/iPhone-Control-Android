@@ -275,7 +275,9 @@ void ScrcpySession::text(const std::string &t) {
 
 void ScrcpySession::setClipboard(const std::string &t, bool paste) {
     std::string m{char(9)};
-    std::string body = t.substr(0, 200000);
+    size_t n = std::min<size_t>(t.size(), 200000);
+    while (n < t.size() && n && (t[n] & 0xC0) == 0x80) n--;  // jangan memotong di tengah karakter UTF-8
+    std::string body = t.substr(0, n);
     { std::lock_guard<std::mutex> l(mu_); be64(m, (uint64_t)++clipSeq_); }
     m += char(paste);
     be32(m, (uint32_t)body.size());
@@ -451,9 +453,14 @@ static bool keyguardShowing(AdbConnection &c) {
 }
 
 bool wakeAndUnlock(AdbConnection &c, const std::string &pin) {
+    using namespace std::chrono;
+    auto t0 = steady_clock::now();
     c.shell("input keyevent 224; wm dismiss-keyguard", 30000);  // `input` menyalakan proses Java: lambat di ponsel tua
+    // Kolom PIN muncul dengan animasi. Ponsel yang lambat menjalankan perintah di atas juga lambat menampilkannya.
+    int64_t settle = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+    settle = std::min<int64_t>(4000, std::max<int64_t>(700, settle));
     if (!pin.empty() && keyguardShowing(c))
-        c.shell("sleep 0.7; input text " + shellQuote(pin) + "; input keyevent 66", 30000);
+        c.shell("sleep " + std::to_string(settle / 1000.0) + "; input text " + shellQuote(pin) + "; input keyevent 66", 30000);
     for (int i = 0; i < 10; i++) {
         if (!keyguardShowing(c)) return true;
         std::this_thread::sleep_for(std::chrono::milliseconds(200));

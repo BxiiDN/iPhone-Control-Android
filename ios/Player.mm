@@ -48,9 +48,23 @@ public:
         AudioUnitSetProperty(unit_, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &f, sizeof f);
         AudioUnitSetProperty(unit_, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &cb, sizeof cb);
         if (AudioUnitInitialize(unit_) == noErr) AudioOutputUnitStart(unit_);
+        // Telepon atau alarm menghentikan unit audio; nyalakan lagi begitu selesai.
+        AudioUnit u = unit_;
+        auto gate = gate_;
+        observer_ = [NSNotificationCenter.defaultCenter addObserverForName:AVAudioSessionInterruptionNotification object:nil
+                                                                     queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
+            if ([n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] != AVAudioSessionInterruptionTypeEnded) return;
+            std::lock_guard<std::mutex> l(gate->mu);
+            if (gate->closed) return;
+            [AVAudioSession.sharedInstance setActive:YES error:nil];
+            AudioOutputUnitStart(u);
+        }];
     }
     ~AudioOut() {
         if (!unit_) return;
+        if (observer_) [NSNotificationCenter.defaultCenter removeObserver:observer_];
+        std::lock_guard<std::mutex> l(gate_->mu);
+        gate_->closed = true;
         AudioOutputUnitStop(unit_);
         AudioUnitUninitialize(unit_);
         AudioComponentInstanceDispose(unit_);
@@ -60,6 +74,9 @@ private:
         ((AudioOut *)self)->ring.read((int16_t *)io->mBuffers[0].mData, frames);
         return noErr;
     }
+    struct Gate { std::mutex mu; bool closed = false; };  // blok notifikasi bisa masih berjalan di main thread
+    std::shared_ptr<Gate> gate_ = std::make_shared<Gate>();
+    id observer_ = nil;
     AudioUnit unit_ = NULL;
 };
 
@@ -211,7 +228,7 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
     if (!_session) return;
     if ([t isEqual:@"\n"]) _session->key(KEY_ENTER);
     else if ([t isEqual:@"\t"]) _session->key(KEY_TAB);
-    else _session->text(t.UTF8String);
+    else _session->text(t.UTF8String ?: "");
 }
 - (void)deleteBackward { if (_session) _session->key(KEY_DEL); }
 
@@ -423,6 +440,7 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
     _run++;
     _screen.session = nullptr;
     auto s = _session;
+    if (s) s->cancel();
     auto a = _audio;
     _session = nullptr;
     _audio = nullptr;
@@ -597,7 +615,7 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
         group(@[
             item(@"Tempel dari iPhone", @"doc.on.clipboard", ^(IDPlayerController *, ScrcpySession *x) {
                 NSString *t = UIPasteboard.generalPasteboard.string;
-                if (t.length) x->setClipboard(t.UTF8String, true);
+                if (t.length) x->setClipboard(t.UTF8String ?: "", true);
             }),
             item(@"Salin dari Android", @"doc.on.doc", ^(IDPlayerController *, ScrcpySession *x) { x->copy(); }),
         ]),

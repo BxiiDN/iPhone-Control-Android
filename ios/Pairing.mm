@@ -194,6 +194,7 @@ using namespace idd;
 
 - (void)servicesChanged {
     if (_busy || _done) return;
+    if (IDDiscovery.shared.denied) [self say:@"iDeDroid belum diizinkan memakai Jaringan Lokal. Nyalakan di Pengaturan iPhone > Privasi & Keamanan > Jaringan Lokal." busy:NO];
     for (IDService *s in IDDiscovery.shared.services) {
         if (!s.pairing) continue;
         if ([s.name isEqual:_qrName]) return [self pairHost:s.host port:s.port code:_qrPass];

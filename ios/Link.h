@@ -32,6 +32,7 @@ extern NSNotificationName const IDDevicesChanged;  // daftar device tersimpan at
 
 @interface IDDiscovery : NSObject
 + (instancetype)shared;
+@property (nonatomic, readonly) BOOL denied;  // izin Jaringan Lokal ditolak
 - (void)start;
 - (void)stop;
 @property (nonatomic, readonly) NSArray<IDService *> *services;

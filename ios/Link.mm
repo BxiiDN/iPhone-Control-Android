@@ -8,6 +8,7 @@ NSNotificationName const IDLinkChanged = @"IDLinkChanged";
 NSNotificationName const IDDevicesChanged = @"IDDevicesChanged";
 static const int kFixedPort = 5555;
 
+static NSString *const kDenied = @"iDeDroid belum diizinkan memakai Jaringan Lokal. Nyalakan di Pengaturan iPhone > Privasi & Keamanan > Jaringan Lokal.";
 static void post(NSNotificationName n) { [NSNotificationCenter.defaultCenter postNotificationName:n object:nil]; }
 
 NSString *IDString(const std::string &s) {
@@ -145,6 +146,7 @@ std::shared_ptr<AdbKey> IDKey(void) {
 }
 - (void)start {
     if (_browsers) return;
+    _denied = NO;
     _found = [NSMutableArray new];
     NSMutableArray *a = [NSMutableArray new];
     for (NSString *type in @[@"_adb-tls-connect._tcp.", @"_adb-tls-pairing._tcp."]) {
@@ -160,6 +162,11 @@ std::shared_ptr<AdbKey> IDKey(void) {
     for (NSNetService *s in _found) { s.delegate = nil; [s stop]; }
     _browsers = nil;
     _found = nil;
+}
+- (void)netServiceBrowser:(NSNetServiceBrowser *)b didNotSearch:(NSDictionary<NSString *, NSNumber *> *)e {
+    [self stop];  // supaya start berikutnya (mis. setelah izin diberikan di Pengaturan) mencari lagi
+    _denied = YES;
+    post(IDDevicesChanged);
 }
 - (void)netServiceBrowser:(NSNetServiceBrowser *)b didFindService:(NSNetService *)s moreComing:(BOOL)more {
     s.delegate = self;
@@ -368,7 +375,7 @@ int severity(Err e) {  // galat mana yang paling berguna untuk ditampilkan
     _wanted = YES;
     _needsPairing = NO;
     auto list = [self candidatesFor:d];
-    if (list.empty()) return [self setState:IDLinkOffline error:@"Android belum terlihat di jaringan ini"];
+    if (list.empty()) return [self setState:IDLinkOffline error:IDDiscovery.shared.denied ? kDenied : @"Android belum terlihat di jaringan ini"];
     [self setState:IDLinkConnecting error:nil];
     NSInteger gen = _generation;
     auto cancel = std::make_shared<std::atomic<bool>>(false);
@@ -428,7 +435,7 @@ int severity(Err e) {  // galat mana yang paling berguna untuk ditampilkan
             if (gen != self->_generation) { if (conn) conn->close(); return; }
             if (!conn) {
                 self->_needsPairing = unpaired;
-                return [self setState:IDLinkOffline error:err];
+                return [self setState:IDLinkOffline error:IDDiscovery.shared.denied && !unpaired ? kDenied : err];
             }
             self->_conn = conn;
             self->_route = isTailscaleIp(host.UTF8String) ? @"Tailscale" : @"Wi-Fi";
@@ -454,19 +461,29 @@ int severity(Err e) {  // galat mana yang paling berguna untuk ditampilkan
         try { i = queryDevice(*c); } catch (Error &) { return; }
         dispatch_async(dispatch_get_main_queue(), ^{
             if (gen != self->_generation) return;
+            NSString *serial = IDString(i.serial);
+            if (d.serial.length && serial.length && ![d.serial isEqual:serial]) {
+                // Router memberi alamat ini ke Android lain. Jangan kendalikan device yang salah.
+                if (d.hosts.count) [d.hosts removeObjectAtIndex:0];
+                [IDStore.shared save];
+                if (d.hosts.count) return [self connect];
+                [self closeCurrent];
+                return [self setState:IDLinkOffline error:@"Alamat ini sekarang dipakai Android lain. Pasangkan ulang."];
+            }
             self->_battery = i.battery;
             self->_charging = i.charging;
             self->_awake = i.awake;
             self->_locked = i.locked;
             BOOL changed = NO;
             if (!i.model.empty() && [d.name isEqual:@"Android"]) { d.name = IDString(i.model); changed = YES; }
-            if (![d.serial isEqual:IDString(i.serial)]) { d.serial = IDString(i.serial); changed = YES; }
+            if (serial.length && ![d.serial isEqual:serial]) { d.serial = serial; changed = YES; }
             if (d.sdk != i.sdk) { d.sdk = i.sdk; d.android = IDString(i.androidVersion); changed = YES; }
-            for (auto &a : i.addresses) {
-                NSString *ip = IDString(a.second);
-                if (![d.hosts containsObject:ip]) { [d.hosts addObject:ip]; changed = YES; }
-            }
-            while (d.hosts.count > 6) { [d.hosts removeLastObject]; changed = YES; }
+            NSMutableArray *now = [NSMutableArray new];
+            for (auto &a : i.addresses) [now addObject:IDString(a.second)];
+            for (NSString *ip in now) if (![d.hosts containsObject:ip]) { [d.hosts addObject:ip]; changed = YES; }
+            // Buang alamat usang, tetapi bukan yang masih dimiliki Android (termasuk Tailscale) atau yang sedang dipakai.
+            for (NSInteger k = d.hosts.count - 1; k > 0 && d.hosts.count > 6; k--)
+                if (![now containsObject:d.hosts[k]]) { [d.hosts removeObjectAtIndex:k]; changed = YES; }
             if (changed) [IDStore.shared save];
             post(IDLinkChanged);
         });
