@@ -286,6 +286,7 @@ int severity(Err e) {  // galat mana yang paling berguna untuk ditampilkan
     NSTimer *_timer;
     int _tick;
     BOOL _wanted, _retryWhenSeen;
+    NSString *_appsOwner;       // device pemilik _apps
 }
 
 + (instancetype)shared {
@@ -371,7 +372,13 @@ int severity(Err e) {  // galat mana yang paling berguna untuk ditampilkan
 - (void)connect {
     IDDevice *d = IDStore.shared.current;
     [self closeCurrent];
-    if (!d) { _apps = @[]; return [self setState:IDLinkOffline error:nil]; }
+    if (![_appsOwner isEqual:d.uid]) {  // ganti device: jangan tampilkan aplikasi dan status device sebelumnya
+        _appsOwner = d.uid;
+        _apps = @[];
+        _battery = -1;
+        _awake = _locked = NO;
+    }
+    if (!d) return [self setState:IDLinkOffline error:nil];
     _wanted = YES;
     _needsPairing = NO;
     auto list = [self candidatesFor:d];
