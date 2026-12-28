@@ -1,7 +1,7 @@
 #!/bin/bash
 # Uji klien terhadap Android sungguhan di emulator. usage: android.sh <api> <cli> <outdir>   (butuh KVM dan ANDROID_HOME)
 cd "$(dirname "$0")/.."; api=$1; cli=$2; out=$3; mkdir -p "$out"
-sdk=$ANDROID_HOME; export PATH=$sdk/platform-tools:$sdk/emulator:$(ls -d $sdk/cmdline-tools/*/bin | tail -1):$PATH
+sdk=$ANDROID_HOME; export ANDROID_AVD_HOME=$HOME/avd; mkdir -p "$ANDROID_AVD_HOME"; export PATH=$sdk/platform-tools:$sdk/emulator:$(ls -d $sdk/cmdline-tools/*/bin | tail -1):$PATH
 img="system-images;android-$api;google_apis;x86_64"
 yes | sdkmanager --install "$img" emulator platform-tools >/dev/null 2>&1
 echo no | avdmanager create avd -f -n t -k "$img" -d pixel_6 >/dev/null
