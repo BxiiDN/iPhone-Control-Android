@@ -39,7 +39,7 @@ using namespace idd;
     _scroll.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:_scroll];
     _mode = [[UISegmentedControl alloc] initWithItems:@[@"Pindai QR", @"Kode", @"Alamat IP"]];
-    _mode.selectedSegmentIndex = 0;
+    _mode.selectedSegmentIndex = MAX(0, MIN(2, [NSUserDefaults.standardUserDefaults integerForKey:@"pairTab"]));  // hanya diisi uji simulator
     [_mode addTarget:self action:@selector(modeChanged) forControlEvents:UIControlEventValueChanged];
     _body = [UIStackView new];
     _body.axis = UILayoutConstraintAxisVertical;
@@ -53,7 +53,7 @@ using namespace idd;
     root.translatesAutoresizingMaskIntoConstraints = NO;
     [_scroll addSubview:root];
     NSLayoutConstraint *w = [root.widthAnchor constraintEqualToAnchor:_scroll.frameLayoutGuide.widthAnchor constant:-40];
-    w.priority = UILayoutPriorityDefaultHigh;
+    w.priority = 999;  // di atas daya tahan teks (750), kalau tidak kolomnya menyusut mengikuti teks
     [NSLayoutConstraint activateConstraints:@[
         [_scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor], [_scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
         [_scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor], [_scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],

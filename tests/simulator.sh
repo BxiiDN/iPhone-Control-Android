@@ -29,7 +29,14 @@ shot launcher-senja 7 "${D[@]}" -theme 2 -shape 1
 shot launcher-gelap 7 "${D[@]}" -theme 3 -appearance 2 -columns 5
 shot theme 7 "${D[@]}" -route theme
 shot pair 6 "${D[@]}" -route pair
+shot pair-kode 6 "${D[@]}" -route pair -pairTab 1
 shot mirror 12 "${D[@]}" -route mirror
 shot app 12 "${D[@]}" -route app:com.android.settings
+# iPad: cukup launcher
+pad=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPad' in x['name']][-1])")
+phone=$udid; xcrun simctl shutdown "$phone"; udid=$pad
+xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null; xcrun simctl install "$udid" "$app"
+shot ipad 12 "${D[@]}"
+udid=$phone
 find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$udid" -name 'iDeDroid*.ips' -exec cp {} "$out/" \; 2>/dev/null
 ls "$out"; test ! -e "$out/gagal.txt" && ! ls "$out"/*.ips 2>/dev/null

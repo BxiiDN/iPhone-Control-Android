@@ -4,7 +4,7 @@
 usage: fake_adbd.py <port> <folder fixtures> [log]
 Fixtures: info.txt, apps.txt, <paket>.png, video.rec (dibuat dengan tests/cli.cpp).
 """
-import os, re, socket, struct, sys, threading, time
+import os, socket, struct, sys, threading, time
 port, fx = int(sys.argv[1]), sys.argv[2]
 log = open(sys.argv[3], 'w', buffering=1) if len(sys.argv) > 3 else sys.stdout
 CNXN, OPEN, OKAY, CLSE, WRTE = (struct.unpack('<I', x)[0] for x in (b'CNXN', b'OPEN', b'OKAY', b'CLSE', b'WRTE'))
@@ -39,10 +39,12 @@ class Conn:
         log.write(f'open {svc[:400]}\n')
         lid = self.next; self.next += 1
         s = Stream(self, lid, remote, svc); self.streams[lid] = s
+        if 'com.genymobile.scrcpy.Server' in svc:  # daftarkan sebelum membalas: soketnya bisa dibuka seketika
+            Stream.kinds = ['video'] + ([] if 'audio=false' in svc else ['audio']) + ['control']
         self.send(OKAY, lid, remote); threading.Thread(target=s.go, daemon=True).start()
 
 class Stream:
-    server = {}
+    kinds = []
     def __init__(self, c, lid, rid, svc):
         self.c, self.lid, self.rid, self.svc, self.dead = c, lid, rid, svc, False
         self.ack, self.inp, self.cv = threading.Semaphore(0), b'', threading.Condition()
@@ -82,11 +84,9 @@ class Stream:
                 p = line.decode(); line = b''; f = os.path.join(fx, p + '.png')
                 self.out(rec(b'I', utf(p) + bytes([ad.get(p, 0)]) + (open(f, 'rb').read() if os.path.exists(f) else b'')))
         elif 'com.genymobile.scrcpy.Server' in v:
-            scid = re.search(r'scid=(\w+)', v)[1]
-            Stream.server = {'name': 'scrcpy_' + scid, 'kinds': ['video'] + ([] if 'audio=false' in v else ['audio']) + ['control']}
             while not self.dead: time.sleep(0.2)
         elif v.startswith('localabstract:'):
-            kind = Stream.server['kinds'].pop(0); log.write(f'socket {kind}\n')
+            kind = Stream.kinds.pop(0); log.write(f'socket {kind}\n')
             if kind == 'video':
                 self.out(b'\0' + b'Pixel'.ljust(64, b'\0') + b'h264'); d = rd('video.rec'); i = 0
                 while i < len(d):

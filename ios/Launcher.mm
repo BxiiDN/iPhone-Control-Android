@@ -308,7 +308,7 @@
     [self.view addSubview:s];
     UILayoutGuide *g = self.view.safeAreaLayoutGuide;
     NSLayoutConstraint *wide = [s.widthAnchor constraintEqualToAnchor:g.widthAnchor constant:-48];
-    wide.priority = UILayoutPriorityDefaultHigh;
+    wide.priority = 999;
     [NSLayoutConstraint activateConstraints:@[
         wide, [s.widthAnchor constraintLessThanOrEqualToConstant:440],
         [s.centerXAnchor constraintEqualToAnchor:g.centerXAnchor],

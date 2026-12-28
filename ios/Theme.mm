@@ -194,9 +194,9 @@ static NSInteger load(NSString *k) { return [NSUserDefaults.standardUserDefaults
     CGContextRestoreGState(c);
 
     struct { CGFloat y, a, b; int seed; CGFloat ds, db, ls, lb; } hills[] = {
-        {0.52, -0.10, 0.08, 1, 0.62, 0.46, 0.42, 0.93},
-        {0.66, 0.09, -0.08, 0, 0.72, 0.34, 0.50, 0.84},
-        {0.82, -0.06, 0.07, 0, 0.78, 0.20, 0.60, 0.70},
+        {0.52, -0.10, 0.08, 1, 0.62, 0.46, 0.34, 0.95},
+        {0.66, 0.09, -0.08, 0, 0.72, 0.34, 0.37, 0.92},
+        {0.82, -0.06, 0.07, 0, 0.78, 0.20, 0.44, 0.85},
     };
     for (auto &h : hills) {
         CGFloat y = H * h.y;
