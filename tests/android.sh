@@ -22,7 +22,7 @@ check "daftar aplikasi + ikon" "com.android.settings" "$(C apps res/helper.jar 2
 r=$(IDD_LOG=1 C run res/scrcpy-server.jar "$out/mirror.h264" mirror 14 "wait 1500;app com.android.settings;wait 4000;swipe 500 1500 500 700;wait 1500;clip halo dari iPhone;wait 1000" 2>&1)
 check "cermin: gambar" "frames=[1-9]" "$r"; check "cermin: papan klip" "Device clipboard set" "$r"; check "cermin: suara" "audioFrames=[1-9]" "$r"
 png "$out/mirror.h264" "$out/mirror.png"
-r=$(IDD_LOG=1 SIZE=1170x2532/480 C run res/scrcpy-server.jar "$out/new.h264" new 14 "app com.android.settings;wait 5000;resize 2532 1170;wait 3000" 2>&1)
+r=$(IDD_LOG=1 SIZE=1170x2532/480 C run res/scrcpy-server.jar "$out/new.h264" new 18 "app com.android.settings;wait 6000;resize 2532 1170;wait 6000" 2>&1); echo "$r" > "$out/new.log"
 check "layar baru: gambar" "frames=[1-9]" "$r"; check "layar baru: putar" "size 2532x1170" "$r"; check "layar baru: tanpa kesalahan aplikasi" "." "$(grep -c 'No known display' <<<"$r" | grep -x 0)"
 png "$out/new.h264" "$out/new.png"
 SIZE=393x852/160 C run res/scrcpy-server.jar "$out/video.rec" new 8 "app com.android.settings;wait 5000" >/dev/null 2>&1

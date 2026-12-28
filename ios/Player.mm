@@ -272,6 +272,7 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
     NSInteger _run;
     CGFloat _kbHeight;
     CGSize _sentSize;
+    int _resizeTries;
 }
 
 - (instancetype)initWithNewDisplay:(BOOL)nd app:(NSString *)package title:(NSString *)title {
@@ -424,7 +425,22 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
     CGSize z = [self displaySizeWithDpi:NULL];
     if (!_session || !_sentSize.width || z.width < 64 || z.height < 64 || CGSizeEqualToSize(z, _sentSize)) return;
     _sentSize = z;
+    _resizeTries = 0;
     _session->resizeDisplay((int)z.width, (int)z.height);
+    [self checkSizeLater];
+}
+
+// Permintaan ukuran bisa hilang bila tiba saat Android masih menyiapkan layarnya; minta lagi, paling banyak tiga kali.
+- (void)checkSizeLater {
+    if (!_newDisplay) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(checkSize) object:nil];
+    [self performSelector:@selector(checkSize) withObject:nil afterDelay:2];
+}
+- (void)checkSize {
+    if (!_session || !_screen.videoSize.width || CGSizeEqualToSize(_screen.videoSize, _sentSize) || _resizeTries >= 3) return;
+    _resizeTries++;
+    _session->resizeDisplay((int)_sentSize.width, (int)_sentSize.height);
+    [self checkSizeLater];
 }
 
 // ---- Sesi
@@ -465,6 +481,7 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
     cfg.width = (int)z.width;
     cfg.height = (int)z.height;
     _sentSize = z;
+    _resizeTries = 0;
     cfg.maxSize = IDSession.quality == 0 ? 1080 : IDSession.quality == 1 ? 1600 : 0;
     cfg.bitRate = rates[IDSession.quality];
     cfg.maxFps = (int)IDSession.fps;
@@ -486,7 +503,7 @@ enum { KEY_HOME = 3, KEY_BACK = 4, KEY_UP = 19, KEY_DOWN, KEY_LEFT, KEY_RIGHT, K
     [_screen.video flushAndRemoveImage];
 
     ScrcpyCallbacks cb;
-    cb.onVideoSize = [onMain](int a, int b) { onMain(^(IDPlayerController *s) { s->_screen.videoSize = CGSizeMake(a, b); }); };
+    cb.onVideoSize = [onMain](int a, int b) { onMain(^(IDPlayerController *s) { s->_screen.videoSize = CGSizeMake(a, b); [s checkSizeLater]; }); };
     auto first = std::make_shared<bool>(true);
     cb.onVideo = [video, onMain, first](const uint8_t *d, size_t n, bool config, bool key) {
         @autoreleasepool { video->feed(d, n, config, key); }
