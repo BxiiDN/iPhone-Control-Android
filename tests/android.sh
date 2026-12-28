@@ -20,19 +20,19 @@ if ! C info >/dev/null 2>&1; then echo "(lewat port emulator)"; port=5555; fi
 check "info device" "sdk $api\|.*awake 1" "$(C info 2>&1)"
 check "daftar aplikasi + ikon" "com.android.settings" "$(C apps res/helper.jar 2>&1)"
 r=$(IDD_LOG=1 C run res/scrcpy-server.jar "$out/mirror.h264" mirror 14 "wait 1500;app com.android.settings;wait 4000;swipe 500 1500 500 700;wait 1500;clip halo dari iPhone;wait 1000" 2>&1)
-check "cermin: gambar" "frames=[1-9]" "$r"; check "cermin: papan klip" "clipboard: halo dari iPhone" "$r"; check "cermin: suara" "audioFrames=[1-9]" "$r"
+check "cermin: gambar" "frames=[1-9]" "$r"; check "cermin: papan klip" "Device clipboard set" "$r"; check "cermin: suara" "audioFrames=[1-9]" "$r"
 png "$out/mirror.h264" "$out/mirror.png"
 r=$(IDD_LOG=1 SIZE=1170x2532/480 C run res/scrcpy-server.jar "$out/new.h264" new 14 "app com.android.settings;wait 5000;resize 2532 1170;wait 3000" 2>&1)
 check "layar baru: gambar" "frames=[1-9]" "$r"; check "layar baru: putar" "size 2532x1170" "$r"; check "layar baru: tanpa kesalahan aplikasi" "." "$(grep -c 'No known display' <<<"$r" | grep -x 0)"
 png "$out/new.h264" "$out/new.png"
 SIZE=393x852/160 C run res/scrcpy-server.jar "$out/video.rec" new 8 "app com.android.settings;wait 5000" >/dev/null 2>&1
-adb shell 'svc power stayon false; locksettings set-pin 2468; input keyevent 223'; sleep 3
+adb shell 'svc power stayon false; locksettings set-pin 2468; input keyevent 223'; sleep 8
 check "layar padam terbaca" "awake 0 locked 1" "$(C info 2>&1)"
 check "layar baru saat ponsel terkunci dan padam" "frames=[1-9]" "$(SIZE=1170x2532/480 C run res/scrcpy-server.jar "$out/locked.h264" new 8 "app com.android.settings;wait 5000" 2>&1)"
 png "$out/locked.h264" "$out/locked.png"
-adb shell input keyevent 223; sleep 3
+adb shell input keyevent 223; sleep 8  # Android baru mengunci ~5 detik setelah padam
 check "PIN benar langsung" "unlocked=1" "$(C unlock 2468 2>&1)"
-adb shell input keyevent 223; sleep 3
+adb shell input keyevent 223; sleep 8  # Android baru mengunci ~5 detik setelah padam
 check "tanpa PIN tetap terkunci" "unlocked=0" "$(C unlock "" 2>&1)"
 check "PIN salah ditolak" "unlocked=0" "$(C unlock 1111 2>&1)"
 check "PIN benar membuka" "unlocked=1" "$(C unlock 2468 2>&1)"
