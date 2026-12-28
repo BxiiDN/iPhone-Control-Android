@@ -16,6 +16,10 @@ C() { APPROVE_MS=5000 timeout 60 "$cli" "$out/key" 127.0.0.1 15555 "$@"; }
 fail=0; check() { if grep -qE "$2" <<<"$3"; then echo "LULUS  $1"; else echo "GAGAL  $1 :: $(tail -4 <<<"$3" | tr '\n' ' ' | cut -c1-400)"; fail=1; fi; }
 png() { ffmpeg -v error -y -sseof -1 -i "$1" -update 1 "$2" 2>/dev/null || ffmpeg -v error -y -i "$1" -update 1 "$2"; }
 
+if ! C info >/dev/null 2>&1; then
+  echo "== diagnosis"; C info; adb shell 'getprop | grep -iE "adb|build.type"; cat /proc/net/tcp /proc/net/tcp6 | grep " 0A "'
+  adb connect 127.0.0.1:15555; adb devices -l; adb logcat -d | grep -i adbd | tail -40
+fi
 check "info device" "sdk $api\|.*awake 1" "$(C info 2>&1)"
 check "daftar aplikasi + ikon" "com.android.settings" "$(C apps res/helper.jar 2>&1)"
 r=$(IDD_LOG=1 C run res/scrcpy-server.jar "$out/mirror.h264" mirror 14 "wait 1500;app com.android.settings;wait 4000;swipe 500 1500 500 700;wait 1500;clip halo dari iPhone;wait 1000" 2>&1)

@@ -455,6 +455,9 @@ static bool keyguardShowing(AdbConnection &c) {
 bool wakeAndUnlock(AdbConnection &c, const std::string &pin) {
     using namespace std::chrono;
     auto t0 = steady_clock::now();
+    // Setelah PIN salah, layar kunci (mis. Android 14) kehilangan fokus dan mengabaikan ketikan berikutnya.
+    // Memadamkan lalu membangunkan layar memberi kolom PIN yang baru.
+    if (!pin.empty() && keyguardShowing(c)) c.shell("input keyevent 223; sleep 0.5", 30000);
     c.shell("input keyevent 224; wm dismiss-keyguard", 30000);  // `input` menyalakan proses Java: lambat di ponsel tua
     // Kolom PIN muncul dengan animasi. Ponsel yang lambat menjalankan perintah di atas juga lambat menampilkannya.
     int64_t settle = duration_cast<milliseconds>(steady_clock::now() - t0).count();
