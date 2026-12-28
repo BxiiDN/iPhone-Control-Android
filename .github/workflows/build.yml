@@ -1,0 +1,82 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  BORINGSSL: f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3
+jobs:
+  core:
+    name: Tes inti + Android ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - name: BoringSSL
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq ninja-build ffmpeg >/dev/null
+          git init -q ~/boringssl; git -C ~/boringssl fetch -q --depth 1 https://github.com/google/boringssl $BORINGSSL; git -C ~/boringssl checkout -q FETCH_HEAD
+          python3 tools/gen_boringssl.py ~/boringssl ~/bssl; ninja -C ~/bssl --quiet
+      - name: Tes unit (ASan, UBSan, TSan)
+        run: |
+          sudo sysctl -q vm.mmap_rnd_bits=28
+          mkdir ~/t; tests/build.sh ~/boringssl ~/bssl/libbssl.a ~/t; ~/t/unit-address; ~/t/unit-thread
+      - name: Uji di Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          tests/android.sh ${{ matrix.api }} ~/t/cli-address hasil 2>&1 | tee ringkasan.txt; exit ${PIPESTATUS[0]}
+      - if: always()
+        run: rm -f hasil/key; mv ringkasan.txt hasil/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'android-${{ matrix.api }}', path: hasil }
+  ios:
+    name: IPA + simulator
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: BoringSSL
+        run: |
+          which ninja || brew install -q ninja
+          git init -q ~/boringssl; git -C ~/boringssl fetch -q --depth 1 https://github.com/google/boringssl $BORINGSSL; git -C ~/boringssl checkout -q FETCH_HEAD
+      - name: Bangun
+        run: |
+          xcodebuild -version
+          v=${GITHUB_REF_NAME#v}; [[ $GITHUB_REF == refs/tags/v* ]] || v=1.0.0
+          python3 build.py --boringssl ~/boringssl --version $v --build $GITHUB_RUN_NUMBER
+          python3 build.py --boringssl ~/boringssl --version $v --build $GITHUB_RUN_NUMBER --simulator
+          codesign -dv --entitlements - build/iphoneos/Payload/iDeDroid.app; xcrun vtool -show-build build/iphoneos/iDeDroid
+      - name: Jalankan di simulator
+        run: tests/simulator.sh build/iphonesimulator/Payload/iDeDroid.app hasil 2>&1 | tee sim.log; exit ${PIPESTATUS[0]}
+      - if: always()
+        run: mv sim.log hasil/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: hasil }
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: build/*.ipa }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: ipa, path: ipa }
+      - run: |
+          (cd ipa && sha256sum *.ipa > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" ipa/* --title "iDeDroid ${GITHUB_REF_NAME#v}" --notes-file docs/rilis.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

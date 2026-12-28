@@ -1,0 +1,10 @@
+serial=FIXTURE01
+model=Android SDK built for x86_64
+brand=Android
+rel=13
+sdk=33
+  AC powered: true
+  level: 87
+  mWakefulness=Awake
+    isKeyguardShowing=false
+16: wlan0    inet 192.168.1.23/24 brd 192.168.1.255 scope global wlan0

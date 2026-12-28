@@ -1,0 +1,13 @@
+com.android.calendar	Calendar	0
+com.android.camera2	Camera	1
+com.android.contacts	Contacts	0
+com.android.deskclock	Clock	0
+com.android.dialer	Phone	0
+com.android.gallery3d	Gallery	1
+com.android.messaging	Messaging	0
+com.android.settings	Settings	1
+com.android.documentsui	Files	1
+com.android.inputmethod.latin	Android Keyboard (AOSP)	0
+com.android.quicksearchbox	Search	0
+org.chromium.webview_shell	WebView Browser Tester	0
+com.android.traceur	System Tracing	1
