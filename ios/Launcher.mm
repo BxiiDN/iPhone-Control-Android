@@ -390,7 +390,7 @@
     [_head.name setImage:[UIImage systemImageNamed:@"chevron.down" withConfiguration:
         [UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightBold]] forState:UIControlStateNormal];
     _head.name.semanticContentAttribute = UISemanticContentAttributeForceRightToLeft;  // panah di kanan nama
-    _head.name.contentHorizontalAlignment = UIControlContentHorizontalAlignmentRight;
+    _head.name.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
     _head.name.imageEdgeInsets = UIEdgeInsetsMake(0, 6, 0, -6);
     _head.name.contentEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 6);
     _head.name.menu = [self deviceMenu];

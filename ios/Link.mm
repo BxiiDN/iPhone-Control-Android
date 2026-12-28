@@ -554,11 +554,14 @@ int severity(Err e) {  // galat mana yang paling berguna untuk ditampilkan
                 [f writeToFile:it->second.second atomically:YES];
                 UIImage *img = [UIImage imageWithData:[NSData dataWithBytes:png.data() length:png.size()]];
                 IDApp *x = it->second.first;
+                // Salinan lokal: blok di dalam lambda [&] hanya menyimpan referensi, yang sudah mati saat blok berjalan.
+                IDLink *link = self;
+                NSInteger g = gen;
                 BOOL show = ++n % 8 == 0;  // perbarui grid per beberapa ikon, bukan setiap ikon
                 dispatch_async(dispatch_get_main_queue(), ^{
                     x.adaptive = adaptive;
                     x.rawIcon = img;
-                    if (show && gen == self->_generation) post(IDLinkChanged);
+                    if (show && g == link->_generation) post(IDLinkChanged);
                 });
             });
         } catch (Error &e) {

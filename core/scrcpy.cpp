@@ -460,7 +460,7 @@ bool wakeAndUnlock(AdbConnection &c, const std::string &pin) {
     int64_t settle = duration_cast<milliseconds>(steady_clock::now() - t0).count();
     settle = std::min<int64_t>(4000, std::max<int64_t>(700, settle));
     if (!pin.empty() && keyguardShowing(c))
-        c.shell("sleep " + std::to_string(settle / 1000.0) + "; input text " + shellQuote(pin) + "; input keyevent 66", 30000);
+        c.shell("sleep " + std::to_string(settle / 1000.0) + "; input keyevent 67 67 67 67 67 67 67 67; input text " + shellQuote(pin) + "; input keyevent 66", 30000);
     for (int i = 0; i < 10; i++) {
         if (!keyguardShowing(c)) return true;
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
