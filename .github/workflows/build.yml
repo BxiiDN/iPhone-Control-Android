@@ -4,13 +4,16 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch:  # hanya job iOS; berguna saat antrean satu jenis mesin macOS penuh
+    inputs:
+      mac: { description: Mesin macOS, default: macos-latest }
 permissions:
   contents: read
 env:
   BORINGSSL: f24cd3cd5e22fcfda0080cfe2da127db5b26e8d3
 jobs:
   core:
+    if: github.event_name != 'workflow_dispatch'
     name: Tes inti + Android ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -41,7 +44,7 @@ jobs:
         with: { name: 'android-${{ matrix.api }}', path: hasil }
   ios:
     name: IPA + simulator
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

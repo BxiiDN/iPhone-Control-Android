@@ -9,17 +9,14 @@ emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader
 trap 'adb emu kill >/dev/null 2>&1; kill $emu 2>/dev/null' EXIT
 timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { echo "GAGAL boot"; tail -20 "$out/emulator.log"; exit 1; }
 sleep 15; adb shell 'svc power stayon true; wm dismiss-keyguard'
-# Sebagian citra emulator tidak membuka port 5555 sendiri.
-if ! adb shell 'cat /proc/net/tcp /proc/net/tcp6' | grep -qi ':15B3 .* 0A '; then echo "(adb tcpip 5555)"; adb tcpip 5555; sleep 5; timeout 60 adb wait-for-device; fi
+# Citra Android 11 hanya mendengarkan lewat vsock (adb resmi pun tidak bisa ke port 5555 di dalamnya); pakai port emulator di host.
+port=15555
 adb forward tcp:15555 tcp:5555
-C() { APPROVE_MS=5000 timeout 60 "$cli" "$out/key" 127.0.0.1 15555 "$@"; }
+C() { APPROVE_MS=5000 timeout 60 "$cli" "$out/key" 127.0.0.1 $port "$@"; }
 fail=0; check() { if grep -qE "$2" <<<"$3"; then echo "LULUS  $1"; else echo "GAGAL  $1 :: $(tail -4 <<<"$3" | tr '\n' ' ' | cut -c1-400)"; fail=1; fi; }
 png() { ffmpeg -v error -y -sseof -1 -i "$1" -update 1 "$2" 2>/dev/null || ffmpeg -v error -y -i "$1" -update 1 "$2"; }
 
-if ! C info >/dev/null 2>&1; then
-  echo "== diagnosis"; C info; adb shell 'getprop | grep -iE "adb|build.type"; cat /proc/net/tcp /proc/net/tcp6 | grep " 0A "'
-  adb connect 127.0.0.1:15555; adb devices -l; adb logcat -d | grep -i adbd | tail -40
-fi
+if ! C info >/dev/null 2>&1; then echo "(lewat port emulator)"; port=5555; fi
 check "info device" "sdk $api\|.*awake 1" "$(C info 2>&1)"
 check "daftar aplikasi + ikon" "com.android.settings" "$(C apps res/helper.jar 2>&1)"
 r=$(IDD_LOG=1 C run res/scrcpy-server.jar "$out/mirror.h264" mirror 14 "wait 1500;app com.android.settings;wait 4000;swipe 500 1500 500 700;wait 1500;clip halo dari iPhone;wait 1000" 2>&1)
